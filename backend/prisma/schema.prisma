@@ -1,0 +1,83 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String         @id @default(uuid())
+  email         String         @unique
+  passwordHash  String
+  emailVerified Boolean        @default(false)
+  plan          String         @default("free")
+  credits       Int            @default(3)
+  createdAt     DateTime       @default(now())
+
+  refreshTokens RefreshToken[]
+  uploads       Upload[]
+  jobs          Job[]
+}
+
+model RefreshToken {
+  id         String    @id @default(uuid())
+  userId     String
+  tokenHash  String
+  familyId   String
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([tokenHash])
+}
+
+model Upload {
+  id        String   @id @default(uuid())
+  userId    String
+  s3Key     String
+  mime      String
+  bytes     Int?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+enum JobStatus {
+  queued
+  composing
+  scripting
+  rendering
+  done
+  failed
+}
+
+model Job {
+  id               String    @id @default(uuid())
+  userId           String
+  status           JobStatus @default(queued)
+  prompt           String
+  videoPrompt      String?
+  personUploadId   String
+  productUploadId  String
+  composedImageKey String?
+  scriptJson       Json?
+  videoKey         String?
+  durationSeconds  Int       @default(8)
+  withAudio        Boolean   @default(true)
+  aspectRatio      String    @default("9:16")
+  costCents        Int       @default(0)
+  error            String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
